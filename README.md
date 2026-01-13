@@ -147,10 +147,204 @@ class Child extends Base {
 </p>
 </details>
 
+Note, that you could also use `this()` in the same way, as you can use `super()`. Here is the example:
+
+```java
+public class Entity {
+    private String name;
+
+    public Entity(String name) {
+        this.name = name;
+    }
+
+    public Entity(String firstName, String lastName) {
+        if (firstName.isBlank() || lastName.isBlank()) {
+            throw new IllegalStateException("Cannot create entity with blank first name or blank last name");
+        }
+        this(firstName + " " + lastName);
+    }
+
+    static void main() {
+        Entity entity = new Entity("", "1");
+        System.out.println(entity);
+    }
+}
+```
+<hr>
+
+## Pattern matching
+
+### Sealed types
+This is going to be a quick introduction to sealed types, in case if you don't know if they exist.
+Was introduced as final feature in Java 17.
+Here is the links to the JEPs: 
+* [JEP 360(First preview)](https://openjdk.org/jeps/360)
+* [JEP 397(Second Preview)](https://openjdk.org/jeps/397)
+* [JEP 409(Final)](https://openjdk.org/jeps/409)
+
+<hr>
+
+<details>
+With this feature, you can limit the inheritance of your classes by explicitly allowing some classes to extend your class.
+
+Any type which extends your type must be:
+* explicitly permitted using `permits` clause in the parent class
+* the child type should be `final` or should be also marked as `sealed`
+
+By doing this, the compiler will for sure now what is going to implement/extend some class/interface, and this could become very useful when we look at it further.
+
+Some small example:
+```java
+sealed interface Shape permits Circle, Square {
+}
+
+class Circle implements Shape {
+}
+
+class Square implements Shape {
+}
+
+```
+
+Note, that JVM will protect you from any unwanted implementations even if you are trying to generate bytecode on the fly,
+or somehow added new implementation to the classpath without explicitly specifying it in `permits` clause.
+</details>
+
+
+### Introduction to pattern matching
+
+Now imagine a problem, that you have some kind of complex hierarchy of classes.
+And you want to do something with those classes, like in our example with "shapes" it could be calculating the surface area of a Shape, or something like that
+
+#### What do most people do in this case?
+
+<details>
+Well most people are adding the new method into parent class, if "entities" should have some "common feature".
+In our case we could add the method to calculate "surface area" right into the `Shape` interface.
+
+This is actually the most classical example when you look for "SOLID" principles, most probably for "O" - (Open Closed).
+
+And in this case, the compiler will tell you that you added a method and "forgot to implement it" somewhere, which is kind of nice thing to be honest.
+</details>
+
+#### What could possibly go wrong with that approach?
+
+<details>
+The answer is, if you keep adding new things to your classes, just to do something "else", you may get very chunky classes.
+
+* And if you for example don't need something, you may have now "dead code", because you need to delete those "not needed anymore methods" from all the classes. And this is a problem, for example "dead code" could be additional thing to test (you'll have "low code coverage" because of it).
+* Or it might bloat the code review, when you are going to delete it from all the places, it will be huge chunk to review, which is also a problem.
+* And most importantly, you may accidentally violate **I** (_Interface Segregation_) principle from **SOLID** and **S** (_Single Responsibility_)
+* And because of the previous one, the class might be harder to read and understand (because you have too much stuff in one place). And it's hard to distinguish what is related to "domain", and what is just some kind of operations.
+
+</details>
+
+#### If it goes wrong, then how to solve that?
+<details>
+
+I know that there is at least one way to solve it, the "Visitor Pattern", [quick explanation](https://youtu.be/UQP5XqMqtqQ?si=bWmqcwarjT0mXyyY) which I've watched.
+
+Probably you are familiar with the pros of the visitor pattern, I'm going to list here cons:
+* There is a chance that you may forget to implement `accept` method (which accepts the visitor and dispatches the object to the right method in the visitor)
+* Could be too complex for small projects (because you have to go through several classes), a lot of "boilerplate" code because of that, visit methods, `accept` method, interfaces
+* There is a coupling between the visitor and your domain objects (because of `accept` method in them), although maybe it's not that big of an issue
+
+
+We can even compare the two implementations (written by Gemini).
+##### Classical visitor pattern
+```java
+interface ItemElement {
+    /**
+     * accept method
+     * In 99.9% of the cases you will have the exact same implementation in each class, but you cannot abstract this method,
+     * the project won't compile (because there is no "abstract" type in the {@link ShoppingCartVisitor} 
+     * @param visitor the visitor
+     * @return returns the result of the {@link ShoppingCartVisitor#visit} method
+     */
+    int accept(ShoppingCartVisitor visitor);
+}
+
+record Book(int price, String isbn) implements ItemElement {
+    @Override
+    public int accept(ShoppingCartVisitor visitor) {
+        return visitor.visit(this);
+    }
+}
+
+record Fruit(int pricePerKg, int weight) implements ItemElement {
+    @Override
+    public int accept(ShoppingCartVisitor visitor) {
+        return visitor.visit(this);
+    }
+}
+
+interface ShoppingCartVisitor {
+    int visit(Book book);
+    int visit(Fruit fruit);
+}
+
+class ShoppingCartVisitorImpl implements ShoppingCartVisitor {
+
+    @Override
+    public int visit(Book book) {
+        int cost = book.price();
+        System.out.println("Book ISBN: " + book.price() + " cost = " + cost);
+        return cost;
+    }
+
+    @Override
+    public int visit(Fruit fruit) {
+        int cost = fruit.pricePerKg() * fruit.weight();
+        System.out.println(fruit.weight() + "kg of fruit cost = " + cost);
+        return cost;
+    }
+}
+```
+
+##### The fancy example of it using pattern matching
+```java
+// 1. Define a sealed hierarchy
+sealed interface ItemElement permits Book, Fruit {}
+
+// 2. Use Records for concise data
+record Book(int price, String isbn) implements ItemElement {}
+record Fruit(int pricePerKg, int weight) implements ItemElement {}
+
+public class ShoppingCartModern {
+    public static void main(String[] args) {
+        ItemElement[] items = { new Book(20, "123"), new Fruit(10, 2) };
+
+        int total = 0;
+        for (var item : items) {
+            // 3. The logic is centralized and exhaustive
+            total += calculatePrice(item);
+        }
+        System.out.println("Total: " + total);
+    }
+
+    static int calculatePrice(ItemElement item) {
+        return switch (item) {
+            case Book b  -> b.price();
+            case Fruit f -> f.pricePerKg() * f.weight();
+            // if you add a default branch here, you screwed yourself up, that is your problem now, good luck debugging it 
+        };
+    }
+}
+```
+
+This example looks cleaner, at least for me.
+
+But if you add too many cases in one switch it will look ugly.
+But the same thing with visitor by the way, if you put too many visit methods in Visitor interface, you will have the exact same ugliness.
+</details>
+
+TODO:
+* read this section about pattern matching, review it
+* add links to the JEPs for pattern matching for `switch` and `instanceof`, including non-final JEPs, and mark the final ones and tell in which version of the jdk it is available
+* tell about record decompositions add JEPs to that
+* Find other interesting JEPs which are related to this topic and link them here (including those which might be final in Future JDKs)
+
 ## Links to talks which were used as references:
 https://youtu.be/3k2bIMFeIp8?si=bV7zoTLil8FIw87E
 
 
-# TODO
-TODO also explain here that it could be used with this() as well, you can also invoke this() in the same way as you can invoke super()
-TODO write this section, tell about sealed classes for pattern matching
