@@ -149,3 +149,8 @@ class Child extends Base {
 
 ## Links to talks which were used as references:
 https://youtu.be/3k2bIMFeIp8?si=bV7zoTLil8FIw87E
+
+
+# TODO
+TODO also explain here that it could be used with this() as well, you can also invoke this() in the same way as you can invoke super()
+TODO write this section, tell about sealed classes for pattern matching
