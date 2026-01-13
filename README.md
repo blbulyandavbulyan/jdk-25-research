@@ -345,6 +345,7 @@ TODO:
 * Find other interesting JEPs which are related to this topic and link them here (including those which might be final in Future JDKs)
 
 ## Links to talks which were used as references:
-https://youtu.be/3k2bIMFeIp8?si=bV7zoTLil8FIw87E
+* https://youtu.be/3k2bIMFeIp8?si=bV7zoTLil8FIw87E
+* https://www.youtube.com/watch?v=V_mzFdFTk6I
 
 
