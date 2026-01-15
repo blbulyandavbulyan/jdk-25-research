@@ -8,39 +8,6 @@ Was introduced in [JEP 482](https://openjdk.org/jeps/482) in Java 23, Java 25 is
 
 ### Some history why it was done like this
 The problem which this feature solves, lays when first version of Java was developed.
-At that time there were other OOP languages like C++, and in C++ this polymorphism in constructors worked even weirder:
-```cpp
-using namespace std;
-class Base {
-        public:
-        Base(){
-                cout << "Invoking base constructor\n";
-                someMethod();// ????
-        }
-
-        virtual void someMethod() {
-                cout << "I am a based method\n";
-        }
-};
-
-class Child : public Base {
-        public:
-        void someMethod() override {
-                cout << "I am a child method\n";
-        }
-};
-
-int main() {
-        Child child;
-        Base& base = child;
-        cout << "Invoking child method after initialization as base\n";
-        base.someMethod();
-        return 0;
-}
-```
-<details>
-It doesn't work, the base method will be called when you call virtual method from a constructor, the method is not really "virtual", you will call "your method", not that one which is in "Child".
-</details>
 
 Here is the Java similar example:
 
@@ -76,6 +43,8 @@ Java did that differently, and polymorphism in constructors works 🎉
 
 However, there are another set of problems with it:
 ```java
+//TODO this should a poll, a poll should be created before running this and showing the results
+// since not many people know the exact answer
 class Base {
     public Base() {
         someMethod();
@@ -171,6 +140,11 @@ public class Entity {
 }
 ```
 <hr>
+
+### Summary
+TODO write here summary, tell about "prolugue", "epilog" in the constructor, and tell which restrictions are applied there.
+Maybe even add some code which cannot be compiled and violates some restriction (and you can even create a poll based on that)
+
 
 ## Pattern matching
 
@@ -324,9 +298,9 @@ public class ShoppingCartModern {
 
     static int calculatePrice(ItemElement item) {
         return switch (item) {
-            case Book b  -> b.price();
+            case Book b -> b.price();
             case Fruit f -> f.pricePerKg() * f.weight();
-            // if you add a default branch here, you screwed yourself up, that is your problem now, good luck debugging it 
+            // if you add a default branch here, you're doomed yourself, now compiler won't tell you that you forgot to update your logic 
         };
     }
 }
@@ -338,11 +312,52 @@ But if you add too many cases in one switch it will look ugly.
 But the same thing with visitor by the way, if you put too many visit methods in Visitor interface, you will have the exact same ugliness.
 </details>
 
+
+#### Additional fancy things with switch pattern matching
+Imagine that you want to write something like this:
+```java
+    static int calculatePrice(ItemElement item) {
+        return switch (item) {
+            case Book b -> {
+                if(b.discount() > 0){
+                    return b.price() / b.discount();
+                }
+                yield b.price();
+            }
+            case Fruit f -> f.pricePerKg() * f.weight();
+            // if you add a default branch here, you're doomed yourself, now compiler won't tell you that you forgot to update your logic 
+        };
+    }
+```
+##### Is there a better way to do that?
+<details>
+Well there is, the new keyword `when`.
+
+The syntaxis is like this:
+`case Something s when <CONDITION>`
+instead of `<CONDITION>` you can put any boolean expression, and you can also use there your matched type via variable `s`.
+
+
+</details>
+
 TODO:
 * read this section about pattern matching, review it
 * add links to the JEPs for pattern matching for `switch` and `instanceof`, including non-final JEPs, and mark the final ones and tell in which version of the jdk it is available
 * tell about record decompositions add JEPs to that
 * Find other interesting JEPs which are related to this topic and link them here (including those which might be final in Future JDKs)
+* extract all the examples in this readme into the project (as .java files)
+* make the tasks or questions more interractive, most probably I should give the challenge somehow, because I'm still showing stuff, not "asking" stuff
+* tell about "unnamed pattern" (_, underscore) for pattern matching
+* add more detaisl about `when` keyword
+* create the polls with answers and send it so it could be used during the meeting
+* shorten the problem statement for pattern matching
+* add summary for pattern matching
+* add the example which can be coded for pattern matching, like with interface which returns the type for Enum and then you switch on that enum, and after that they should rewrite it with new fancy pattern matching and sealed types
+* add the example for flexible constructors, in the poll format, or maybe as the example which could
+* add in the final presentation only those things which are really important
+* improve introduction to flexible constructor bodies and what kind of problem they solve
+* somehow make the talk includes all the things and it is within 30 minutes(most probably choose the most important things)
+
 
 ## Links to talks which were used as references:
 * https://youtu.be/3k2bIMFeIp8?si=bV7zoTLil8FIw87E
