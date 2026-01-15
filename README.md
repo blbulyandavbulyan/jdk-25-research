@@ -357,6 +357,7 @@ TODO:
 * add in the final presentation only those things which are really important
 * improve introduction to flexible constructor bodies and what kind of problem they solve
 * somehow make the talk includes all the things and it is within 30 minutes(most probably choose the most important things)
+* after all the improvements try mock demo of it with the timer set to 30 minutes, to make sure that you tell about most important stuff within that time
 
 
 ## Links to talks which were used as references:
